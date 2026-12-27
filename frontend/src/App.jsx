@@ -1,4 +1,46 @@
+import { useEffect, useState } from "react";
+
 function App() {
+  const [backendStatus, setBackendStatus] = useState("checking");
+  const [backendMessage, setBackendMessage] = useState(
+    "Checking connection to the FastAPI backend via /api/health..."
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function checkBackendHealth() {
+      try {
+        const response = await fetch("/api/health");
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (isMounted) {
+          setBackendStatus(data.status || "healthy");
+          setBackendMessage(
+            `Connected to FastAPI backend (status: ${data.status || "healthy"}).`
+          );
+        }
+      } catch (error) {
+        if (isMounted) {
+          setBackendStatus("unavailable");
+          setBackendMessage(
+            `Backend unavailable (${error.message}). Ensure FastAPI is running on port 8000.`
+          );
+        }
+      }
+    }
+
+    checkBackendHealth();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const isHealthy = backendStatus === "healthy";
+
   return (
     <div className="app">
       <header className="app-header">
@@ -37,13 +79,25 @@ function App() {
         <section className="status-section">
           <h2>Current Development Stage</h2>
           <div className="status-card">
-            <span className="status-indicator"></span>
+            <span
+              className="status-indicator"
+              style={{
+                background: isHealthy
+                  ? "#16a34a"
+                  : backendStatus === "checking"
+                  ? "#eab308"
+                  : "#dc2626",
+              }}
+            ></span>
             <div>
-              <strong>Frontend Initialized</strong>
-              <p>
-                The React + Vite frontend is running independently. Backend
-                integration will be established in a later Phase 1 step.
-              </p>
+              <strong>
+                {isHealthy
+                  ? "Frontend Connected to Backend"
+                  : backendStatus === "checking"
+                  ? "Checking Backend Connection..."
+                  : "Backend Connection Failed"}
+              </strong>
+              <p>{backendMessage}</p>
             </div>
           </div>
         </section>
